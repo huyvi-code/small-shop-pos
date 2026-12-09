@@ -12,7 +12,14 @@ desktop.ini
 .env.*
 !.env.example
 
-# Node.js / Frontend / Backend (Giai đoạn Demo)
+# Java / Spring Boot / Maven (Giai đoạn Demo)
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.jar
+*.war
+*.class
+
+# Node.js / Frontend (Giai đoạn Demo)
 node_modules/
 dist/
 build/
