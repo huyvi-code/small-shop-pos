@@ -2,7 +2,7 @@
 
 ![Architecture](https://img.shields.io/badge/Architecture-Modular%20Monolith%20%2B%203--Layer-1565C0?style=flat-square)
 ![Database](https://img.shields.io/badge/Database-PostgreSQL%2016%20(ACID)-336791?style=flat-square)
-![Backend](https://img.shields.io/badge/Backend-Node.js%20%2B%20NestJS-E0234E?style=flat-square)
+![Backend](https://img.shields.io/badge/Backend-Java%2021%20%2B%20Spring%20Boot%203-6DB33F?style=flat-square)
 ![Frontend](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-61DAFB?style=flat-square)
 ![Deployment](https://img.shields.io/badge/Deploy-Docker%20Compose-2496ED?style=flat-square)
 
@@ -91,15 +91,15 @@ Hệ thống đã đối chiếu **03 phương án kiến trúc** (*Layered Arch
 Chi tiết đầy đủ được trình bày trong [Bai_Kiem_Tra_So_2.md](./Bai_Kiem_Tra_So_2.md) và [Bai_Kiem_Tra_So_2.docx](./Bai_Kiem_Tra_So_2.docx).
 
 ### 4.1. Logical View (Khung nhìn Logic)
-Phân tách 4 lớp chức năng rõ ràng: *Presentation (POS & Back-office)* → *API & Cross-cutting (Controllers, JWT/RBAC, Validation, Audit Log)* → *Business Modules (`Orders`, `Inventory`, `Products`, `Customers`, `Reports`, `Auth/Backup`)* → *Data Access & PostgreSQL*.
+Phân tách 4 lớp chức năng rõ ràng: *Presentation (POS & Back-office)* → *API & Security (`@RestController`, Spring Security JWT/RBAC, Bean Validation, Audit Log)* → *Business Modules (`Orders`, `Inventory`, `Products`, `Customers`, `Reports`, `Auth/Backup`)* → *Spring Data JPA & PostgreSQL*.
 ![Logical View](./diagrams/01_logical_view.png)
 
 ### 4.2. Development View (Khung nhìn Phát triển)
-Tổ chức mã nguồn theo Monorepo tách `frontend/` và `backend/src/modules/*`, tuân thủ quy tắc phụ thuộc một chiều và cấm các module truy cập chéo bảng CSDL của nhau.
+Tổ chức mã nguồn theo Monorepo tách `frontend/` (React + TypeScript) và `backend/src/main/java/com/shoppos/modules/*` (Spring Boot 3 + Maven), tuân thủ quy tắc phụ thuộc một chiều và cấm các module truy cập chéo bảng CSDL của nhau.
 ![Development View](./diagrams/02_development_view.png)
 
 ### 4.3. Process View (Khung nhìn Tiến trình)
-Luồng Request–Response đồng bộ qua Nginx, DB Connection Pool và Row-Level Lock Manager, kết hợp 3 tiến trình nền: Auto-Backup Cron hằng ngày (`23:30`), Audit/Error Logging và Health Check tự phục hồi `<= 60s`.
+Luồng Request–Response đồng bộ qua Nginx, HikariCP Connection Pool và PostgreSQL Row-Level Lock Manager, kết hợp 3 tiến trình nền: Auto-Backup Cron hằng ngày (`23:30`), Audit/Error Logging (Logback) và Health Check (`/actuator/health`) tự phục hồi `<= 60s`.
 ![Process View](./diagrams/03_process_view.png)
 
 ### 4.4. Physical / Deployment View (Khung nhìn Triển khai)
@@ -129,10 +129,10 @@ Hệ thống áp dụng **Chiến lược Phòng thủ 3 lớp (Defense in Depth
 | Tầng / Thành phần | Công nghệ lựa chọn | Vai trò chính |
 | :--- | :--- | :--- |
 | **Giao diện (Frontend)** | React 18 + TypeScript + Vite + TailwindCSS | SPA tốc độ cao tại quầy, hỗ trợ phím tắt POS & mẫu in hóa đơn `@media print` |
-| **Backend & API** | Node.js 20 LTS + NestJS (TypeScript) | Kiến trúc Modular + 3-Layer chặt chẽ, nhẹ tài nguyên |
-| **ORM & Migration** | Prisma ORM (+ Raw SQL `FOR UPDATE`) | Giao dịch `$transaction`, quản lý nâng cấp schema an toàn `<= 30 phút` |
+| **Backend & API** | Java 21 LTS + Spring Boot 3.x (Spring Web, Actuator) | Kiến trúc Modular + 3-Layer chuẩn mực (`@RestController – @Service – @Repository`) |
+| **Truy cập dữ liệu & Migration** | Spring Data JPA + HikariCP + Flyway | Giao dịch `@Transactional` + `@Lock(PESSIMISTIC_WRITE)`, nâng cấp schema `<= 30 phút` |
 | **Cơ sở dữ liệu** | PostgreSQL 16 | Mã nguồn mở, chuẩn ACID, Row-level Locking & `CHECK (stock_qty >= 0)` |
-| **Bảo mật & Giám sát** | JWT + bcrypt + RBAC Guard + Pino + `audit_logs` | Phân quyền 3 vai trò, lưu vết thao tác nhạy cảm |
+| **Bảo mật & Giám sát** | Spring Security 6 + JWT + BCrypt + Logback + `audit_logs` | Phân quyền 3 vai trò (`@PreAuthorize`), lưu vết thao tác nhạy cảm |
 | **Triển khai & Sao lưu** | Docker + Docker Compose + Nginx + Cron `pg_dump` | Cài đặt 1 lệnh, auto-backup hằng ngày, phục hồi `RTO <= 4 giờ` |
 
 ---
